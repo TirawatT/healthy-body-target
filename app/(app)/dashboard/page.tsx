@@ -1,0 +1,143 @@
+import WeightChart from '@/components/dashboard/WeightChart'
+import { createClient } from '@/lib/supabase/server'
+import Link from 'next/link'
+
+export const metadata = {
+  title: 'Dashboard | Healthy Body Target',
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+
+  const today = new Date().toISOString().split('T')[0]
+
+  const [{ data: { user } }, { data: goal }, { data: logsData }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from('goals')
+      .select('current_weight, target_weight, target_date, created_at')
+      .eq('is_active', true)
+      .single(),
+    supabase
+      .from('weight_logs')
+      .select('weight, logged_date')
+      .order('logged_date', { ascending: true }),
+  ])
+
+  const logs = logsData ?? []
+  const latestLog = logs.length > 0 ? logs[logs.length - 1] : null
+
+  const daysLeft = goal
+    ? Math.ceil(
+        (new Date(goal.target_date).getTime() - new Date().getTime()) /
+          (1000 * 60 * 60 * 24)
+      )
+    : null
+  const diff = goal
+    ? +(goal.current_weight - goal.target_weight).toFixed(2)
+    : null
+
+  return (
+    <div className="space-y-6">
+<div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Dashboard 📊</h1>
+          <p className="mt-1 text-xs sm:text-sm text-gray-500 truncate max-w-[200px] sm:max-w-none">{user?.email}</p>
+        </div>
+        <Link
+          href="/goal/setup"
+          className="shrink-0 rounded-lg border border-gray-300 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-gray-600 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700"
+        >
+          {goal ? '✏️ แก้ไข' : '🎯 ตั้งเป้าหมาย'}
+        </Link>
+      </div>
+
+      {!goal ? (
+        /* ยังไม่มี goal */
+        <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 p-12 text-center">
+          <div className="mb-3 text-5xl">🎯</div>
+          <p className="text-lg font-semibold text-emerald-800">
+            ยังไม่มีเป้าหมาย
+          </p>
+          <p className="mt-1 text-sm text-emerald-600">
+            เริ่มต้นโดยการตั้งเป้าหมายน้ำหนักของคุณ
+          </p>
+          <Link
+            href="/goal/setup"
+            className="mt-4 inline-block rounded-lg bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+          >
+            ตั้งเป้าหมายเลย
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Stat Cards */}
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+            <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+              <p className="text-sm font-medium text-gray-500">น้ำหนักล่าสุด</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">
+                {latestLog ? latestLog.weight : goal.current_weight}
+                <span className="ml-1 text-base font-normal text-gray-400">กก.</span>
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                {latestLog
+                  ? latestLog.logged_date === today
+                    ? 'บันทึกวันนี้แล้ว ✅'
+                    : `บันทึกล่าสุด ${new Date(latestLog.logged_date).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}`
+                  : 'น้ำหนักเริ่มต้น'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-6 shadow-sm">
+              <p className="text-sm font-medium text-emerald-700">เป้าหมาย</p>
+              <p className="mt-2 text-3xl font-bold text-emerald-800">
+                {goal.target_weight}
+                <span className="ml-1 text-base font-normal text-emerald-500">กก.</span>
+              </p>
+              {diff !== null && (
+                <p className="mt-1 text-xs text-emerald-600">
+                  {diff > 0 ? `ลด ${diff} กก.` : diff < 0 ? `เพิ่ม ${Math.abs(diff)} กก.` : 'คงเดิม'}
+                </p>
+              )}
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+              <p className="text-sm font-medium text-gray-500">เหลือเวลา</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">
+                {daysLeft && daysLeft > 0 ? daysLeft : 0}
+                <span className="ml-1 text-base font-normal text-gray-400">วัน</span>
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                ถึง {new Date(goal.target_date).toLocaleDateString('th-TH', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </p>
+            </div>
+          </div>
+
+          {/* Placeholder Chart — Phase 3 */}
+          {/* Log Today CTA */}
+          {latestLog?.logged_date !== today && (
+            <Link
+              href="/log"
+              className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-6 py-4 transition hover:bg-emerald-100"
+            >
+              <div>
+                <p className="font-semibold text-emerald-800">บันทึกน้ำหนักวันนี้ ⚖️</p>
+                <p className="text-sm text-emerald-600">ยังไม่ได้บันทึกน้ำหนักวันนี้</p>
+              </div>
+              <span className="text-emerald-500">→</span>
+            </Link>
+          )}
+
+          {/* Weight Chart */}
+          <WeightChart
+            logs={logs}
+            targetWeight={goal.target_weight}
+            startWeight={goal.current_weight}
+          />
+        </>
+      )}
+    </div>
+  )
+}
