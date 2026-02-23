@@ -1,4 +1,6 @@
 import BMICard from "@/components/dashboard/BMICard";
+import ProgressBar from "@/components/dashboard/ProgressBar";
+import StreakCard from "@/components/dashboard/StreakCard";
 import WeightChart from "@/components/dashboard/WeightChart";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -35,6 +37,44 @@ export default async function DashboardPage() {
 
   const logs = logsData ?? [];
   const latestLog = logs.length > 0 ? logs[logs.length - 1] : null;
+
+  // คำนวณ Streak
+  const loggedDates = new Set(logs.map((l) => l.logged_date));
+  const loggedToday = loggedDates.has(today);
+
+  function calcStreak(dates: Set<string>) {
+    let streak = 0;
+    const d = new Date();
+    // ถ้าวันนี้ยังไม่บันทึก → เริ่มนับจากเมื่อวาน
+    if (!dates.has(today)) d.setDate(d.getDate() - 1);
+    while (true) {
+      const key = d.toISOString().split("T")[0];
+      if (!dates.has(key)) break;
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function calcLongestStreak(dates: Set<string>) {
+    if (dates.size === 0) return 0;
+    const sorted = [...dates].sort();
+    let longest = 1,
+      current = 1;
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = new Date(sorted[i - 1]);
+      const curr = new Date(sorted[i]);
+      const diff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
+      if (diff === 1) {
+        current++;
+        longest = Math.max(longest, current);
+      } else current = 1;
+    }
+    return longest;
+  }
+
+  const currentStreak = calcStreak(loggedDates);
+  const longestStreak = calcLongestStreak(loggedDates);
 
   const daysLeft = goal
     ? Math.ceil(
@@ -139,7 +179,21 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          {/* Placeholder Chart — Phase 3 */}
+          {/* Progress Bar */}
+          <ProgressBar
+            startWeight={goal.current_weight}
+            currentWeight={latestLog?.weight ?? goal.current_weight}
+            targetWeight={goal.target_weight}
+          />
+
+          {/* Streak */}
+          <StreakCard
+            currentStreak={currentStreak}
+            longestStreak={longestStreak}
+            totalDays={logs.length}
+            loggedToday={loggedToday}
+          />
+
           {/* Log Today CTA */}
           {latestLog?.logged_date !== today && (
             <Link
