@@ -1,82 +1,82 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { calcBMI, getBMICategory, getIdealWeightRange } from '@/lib/bmi'
+import { calcBMI, getBMICategory, getIdealWeightRange } from "@/lib/bmi";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 interface ProfileSetupFormProps {
   initialProfile?: {
-    gender: string
-    height_cm: number
-  } | null
-  currentWeight?: number | null
+    gender: string;
+    height_cm: number;
+  } | null;
+  currentWeight?: number | null;
 }
 
 export default function ProfileSetupForm({
   initialProfile,
   currentWeight,
 }: ProfileSetupFormProps) {
-  const router = useRouter()
-  const [gender, setGender] = useState(initialProfile?.gender ?? '')
+  const router = useRouter();
+  const [gender, setGender] = useState(initialProfile?.gender ?? "");
   const [height, setHeight] = useState(
-    initialProfile?.height_cm?.toString() ?? ''
-  )
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+    initialProfile?.height_cm?.toString() ?? "",
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const h = parseFloat(height)
-  const w = currentWeight ?? null
-  const bmi = w && h > 0 && !isNaN(h) ? calcBMI(w, h) : null
-  const bmiCat = bmi ? getBMICategory(bmi) : null
-  const ideal = h > 0 && !isNaN(h) ? getIdealWeightRange(h) : null
+  const h = parseFloat(height);
+  const w = currentWeight ?? null;
+  const bmi = w && h > 0 && !isNaN(h) ? calcBMI(w, h) : null;
+  const bmiCat = bmi ? getBMICategory(bmi) : null;
+  const ideal = h > 0 && !isNaN(h) ? getIdealWeightRange(h) : null;
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
+    e.preventDefault();
+    setError(null);
 
     if (!gender) {
-      setError('กรุณาเลือกเพศ')
-      return
+      setError("กรุณาเลือกเพศ");
+      return;
     }
 
-    const hNum = parseFloat(height)
+    const hNum = parseFloat(height);
     if (isNaN(hNum) || hNum < 100 || hNum > 250) {
-      setError('กรุณากรอกส่วนสูงระหว่าง 100 – 250 ซม.')
-      return
+      setError("กรุณากรอกส่วนสูงระหว่าง 100 – 250 ซม.");
+      return;
     }
 
-    setLoading(true)
-    const supabase = createClient()
+    setLoading(true);
+    const supabase = createClient();
     const {
       data: { user },
-    } = await supabase.auth.getUser()
+    } = await supabase.auth.getUser();
 
     if (!user) {
-      setError('กรุณาเข้าสู่ระบบใหม่')
-      setLoading(false)
-      return
+      setError("กรุณาเข้าสู่ระบบใหม่");
+      setLoading(false);
+      return;
     }
 
-    const { error: upsertError } = await supabase.from('profiles').upsert(
+    const { error: upsertError } = await supabase.from("profiles").upsert(
       {
         id: user.id,
         gender,
         height_cm: hNum,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: 'id' }
-    )
+      { onConflict: "id" },
+    );
 
-    setLoading(false)
+    setLoading(false);
 
     if (upsertError) {
-      setError('เกิดข้อผิดพลาด กรุณาลองใหม่')
-      return
+      setError("เกิดข้อผิดพลาด กรุณาลองใหม่");
+      return;
     }
 
-    router.push('/dashboard')
-    router.refresh()
+    router.push("/dashboard");
+    router.refresh();
   }
 
   return (
@@ -89,11 +89,13 @@ export default function ProfileSetupForm({
 
       {/* Gender */}
       <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">เพศ</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">
+          เพศ
+        </label>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { value: 'male', label: '👨 ชาย' },
-            { value: 'female', label: '👩 หญิง' },
+            { value: "male", label: "👨 ชาย" },
+            { value: "female", label: "👩 หญิง" },
           ].map((g) => (
             <button
               key={g.value}
@@ -101,8 +103,8 @@ export default function ProfileSetupForm({
               onClick={() => setGender(g.value)}
               className={`rounded-xl border py-3 text-sm font-medium transition ${
                 gender === g.value
-                  ? 'border-emerald-500 bg-emerald-500 text-white'
-                  : 'border-gray-300 text-gray-600 hover:border-emerald-400 hover:bg-emerald-50'
+                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  : "border-gray-300 text-gray-600 hover:border-emerald-400 hover:bg-emerald-50"
               }`}
             >
               {g.label}
@@ -169,11 +171,11 @@ export default function ProfileSetupForm({
         className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading
-          ? 'กำลังบันทึก...'
+          ? "กำลังบันทึก..."
           : initialProfile
-          ? 'อัปเดตข้อมูล'
-          : 'บันทึกข้อมูล'}
+            ? "อัปเดตข้อมูล"
+            : "บันทึกข้อมูล"}
       </button>
     </form>
-  )
+  );
 }

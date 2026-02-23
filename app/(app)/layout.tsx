@@ -1,20 +1,20 @@
-import LogoutButton from '@/components/auth/LogoutButton'
-import { createClient } from '@/lib/supabase/server'
-import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import LogoutButton from "@/components/auth/LogoutButton";
+import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export default async function AppLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  const supabase = await createClient()
+  const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser()
+  } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login')
+    redirect("/login");
   }
 
   return (
@@ -26,10 +26,14 @@ export default async function AppLayout({
           <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-2">
               <span className="text-xl">🎯</span>
-              <span className="font-bold text-gray-900 text-sm sm:text-base">Healthy Body Target</span>
+              <span className="font-bold text-gray-900 text-sm sm:text-base">
+                Healthy Body Target
+              </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden text-sm text-gray-500 lg:block truncate max-w-[200px]">{user.email}</span>
+              <span className="hidden text-sm text-gray-500 lg:block truncate max-w-[200px]">
+                {user.email}
+              </span>
               <LogoutButton />
             </div>
           </div>
@@ -46,6 +50,12 @@ export default async function AppLayout({
               className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
             >
               ⚖️ บันทึกน้ำหนัก
+            </Link>
+            <Link
+              href="/history"
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+            >
+              📋 ประวัติ
             </Link>
             <Link
               href="/goal/setup"
@@ -66,5 +76,5 @@ export default async function AppLayout({
       {/* Main Content */}
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8">{children}</main>
     </div>
-  )
+  );
 }

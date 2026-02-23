@@ -1,24 +1,21 @@
-import { createClient } from '@/lib/supabase/server'
-import ProfileSetupForm from '@/components/profile/ProfileSetupForm'
+import ProfileSetupForm from "@/components/profile/ProfileSetupForm";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: 'ข้อมูลส่วนตัว | Healthy Body Target',
-}
+  title: "ข้อมูลส่วนตัว | Healthy Body Target",
+};
 
 export default async function ProfileSetupPage() {
-  const supabase = await createClient()
+  const supabase = await createClient();
 
   const [{ data: profile }, { data: goal }] = await Promise.all([
+    supabase.from("profiles").select("gender, height_cm").single(),
     supabase
-      .from('profiles')
-      .select('gender, height_cm')
+      .from("goals")
+      .select("current_weight")
+      .eq("is_active", true)
       .single(),
-    supabase
-      .from('goals')
-      .select('current_weight')
-      .eq('is_active', true)
-      .single(),
-  ])
+  ]);
 
   return (
     <div className="mx-auto max-w-md">
@@ -36,5 +33,5 @@ export default async function ProfileSetupPage() {
         />
       </div>
     </div>
-  )
+  );
 }
