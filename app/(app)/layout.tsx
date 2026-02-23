@@ -53,6 +53,12 @@ export default async function AppLayout({
             >
               🎯 เป้าหมาย
             </Link>
+            <Link
+              href="/profile/setup"
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+            >
+              📌 โปรไฟล์
+            </Link>
           </nav>
         </div>
       </header>

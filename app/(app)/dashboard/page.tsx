@@ -1,4 +1,5 @@
 import WeightChart from '@/components/dashboard/WeightChart'
+import BMICard from '@/components/dashboard/BMICard'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
@@ -11,7 +12,7 @@ export default async function DashboardPage() {
 
   const today = new Date().toISOString().split('T')[0]
 
-  const [{ data: { user } }, { data: goal }, { data: logsData }] = await Promise.all([
+  const [{ data: { user } }, { data: goal }, { data: logsData }, { data: profile }] = await Promise.all([
     supabase.auth.getUser(),
     supabase
       .from('goals')
@@ -22,6 +23,10 @@ export default async function DashboardPage() {
       .from('weight_logs')
       .select('weight, logged_date')
       .order('logged_date', { ascending: true }),
+    supabase
+      .from('profiles')
+      .select('gender, height_cm')
+      .single(),
   ])
 
   const logs = logsData ?? []
@@ -127,6 +132,27 @@ export default async function DashboardPage() {
                 <p className="text-sm text-emerald-600">ยังไม่ได้บันทึกน้ำหนักวันนี้</p>
               </div>
               <span className="text-emerald-500">→</span>
+            </Link>
+          )}
+
+          {/* BMI Card */}
+          {profile && (
+            <BMICard
+              weight={latestLog?.weight ?? goal.current_weight}
+              heightCm={profile.height_cm}
+              gender={profile.gender}
+            />
+          )}
+          {!profile && (
+            <Link
+              href="/profile/setup"
+              className="flex items-center justify-between rounded-xl border border-dashed border-purple-300 bg-purple-50 px-6 py-4 transition hover:bg-purple-100"
+            >
+              <div>
+                <p className="font-semibold text-purple-800">คำนวณ BMI 📏</p>
+                <p className="text-sm text-purple-600">ระบุเพศและส่วนสูงเพื่อดูค่า BMI</p>
+              </div>
+              <span className="text-purple-400">→</span>
             </Link>
           )}
 
